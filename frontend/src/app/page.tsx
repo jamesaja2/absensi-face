@@ -248,7 +248,7 @@ export default function KioskPage() {
           <img src="/logo.png" alt="PUSTEKOM" className="h-8 object-contain" />
           <div className="h-5 w-px bg-slate-200 hidden sm:block" />
           <h1 className="text-sm font-semibold text-slate-900 tracking-tight">
-            Sistem Presensi PUSTEKOM
+            Sistem Presensi Kapel <span className="font-normal text-slate-500">by PUSTEKOM</span>
           </h1>
         </div>
 

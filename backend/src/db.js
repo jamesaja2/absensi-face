@@ -86,6 +86,12 @@ async function initializeDatabase() {
 
   console.log('[DB] PostgreSQL tables & indexes verified.');
 
+  // Remove legacy local fallback admin account (admin / admin123) permanently
+  const removedLegacy = await query(`DELETE FROM admin_users WHERE LOWER(email) = 'admin@system.local'`);
+  if (removedLegacy.rowCount > 0) {
+    console.log('[DB] Removed legacy local admin account (admin@system.local).');
+  }
+
   // Always seed & guarantee primary super admin exists
   const initialAdminEmail = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
   if (initialAdminEmail) {

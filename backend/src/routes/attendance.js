@@ -239,10 +239,24 @@ router.get('/analytics', async (req, res) => {
 });
 
 // ─── GET /api/attendance/export-excel ─────────────────────────────────────────
-// Export attendance as rich formatted Excel (.xlsx)
-router.get('/export-excel', async (req, res) => {
+// Export attendance as formatted Excel (.xlsx)
+// Confidence column is included ONLY for admin & super_admin, hidden for operator
+router.get('/export-excel', authenticateToken, requireRole(['super_admin', 'admin', 'operator']), async (req, res) => {
   try {
     const { start_date, end_date, date, kiosk_id, user_id } = req.query;
+
+    // Fetch latest role from DB so role changes apply immediately
+    let effectiveRole = req.user?.role || 'operator';
+    if (req.user?.id) {
+      const roleRes = await query('SELECT role, status FROM admin_users WHERE id = $1', [req.user.id]);
+      if (roleRes.rows.length === 0 || roleRes.rows[0].status !== 'ACTIVE') {
+        return res.status(403).json({ error: 'Akun tidak aktif atau tidak ditemukan' });
+      }
+      effectiveRole = roleRes.rows[0].role;
+    }
+
+    const includeConfidence = ['super_admin', 'admin'].includes(effectiveRole);
+    const lastColLetter = includeConfidence ? 'G' : 'F';
 
     const whereConditions = [];
     const params = [];
@@ -284,9 +298,7 @@ router.get('/export-excel', async (req, res) => {
         COALESCE(k.name, al.kiosk_id, '-') as kiosk_name,
         al.kiosk_id,
         al.status,
-        al.confidence,
-        al.is_real,
-        al.liveness_score
+        al.confidence
       FROM attendance_logs al
       JOIN users u ON al.user_id = u.id
       LEFT JOIN kiosks k ON al.kiosk_id = k.kiosk_id
@@ -299,7 +311,7 @@ router.get('/export-excel', async (req, res) => {
 
     // Create Excel Workbook
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'Sistem Absensi Face Recognition';
+    workbook.creator = 'Sistem Presensi Kapel by PUSTEKOM';
     workbook.created = new Date();
 
     const worksheet = workbook.addWorksheet('Laporan Kehadiran', {
@@ -307,9 +319,9 @@ router.get('/export-excel', async (req, res) => {
     });
 
     // Title Block
-    worksheet.mergeCells('A1:G1');
+    worksheet.mergeCells(`A1:${lastColLetter}1`);
     const titleCell = worksheet.getCell('A1');
-    titleCell.value = 'LAPORAN REKAPITULASI PRESENSI PUSTEKOM';
+    titleCell.value = 'LAPORAN REKAPITULASI PRESENSI KAPEL — PUSTEKOM';
     titleCell.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
     titleCell.fill = {
       type: 'pattern',
@@ -320,12 +332,12 @@ router.get('/export-excel', async (req, res) => {
     worksheet.getRow(1).height = 36;
 
     // Subtitle / Filter Info
-    worksheet.mergeCells('A2:G2');
+    worksheet.mergeCells(`A2:${lastColLetter}2`);
     const infoCell = worksheet.getCell('A2');
     const dateRangeStr = start_date && end_date
       ? `Periode: ${start_date} s/d ${end_date}`
       : date ? `Tanggal: ${date}` : `Semua Periode (Total: ${rows.length} catatan)`;
-    infoCell.value = `${dateRangeStr} | Diunduh pada: ${new Date().toLocaleString('id-ID')}`;
+    infoCell.value = `${dateRangeStr} | Diunduh pada: ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}`;
     infoCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF475569' } };
     infoCell.alignment = { horizontal: 'center', vertical: 'middle' };
     worksheet.getRow(2).height = 22;
@@ -333,15 +345,19 @@ router.get('/export-excel', async (req, res) => {
     worksheet.addRow([]); // Blank separator row
 
     // Table Header
-    const headerRow = worksheet.addRow([
+    const headers = [
       'No',
       'Nama',
       'Nomor Induk',
       'Email',
       'Waktu Absen (WIB)',
       'Kiosk',
-      'Tingkat Kepercayaan (%)',
-    ]);
+    ];
+    if (includeConfidence) {
+      headers.push('Tingkat Kepercayaan (%)');
+    }
+
+    const headerRow = worksheet.addRow(headers);
     headerRow.height = 28;
 
     headerRow.eachCell((cell) => {
@@ -372,15 +388,23 @@ router.get('/export-excel', async (req, res) => {
         second: '2-digit',
       });
 
-      const row = worksheet.addRow([
+      const rowValues = [
         idx + 1,
         r.name,
         r.nomor_induk,
         r.email || '-',
         formattedDate,
         r.kiosk_name,
-        r.confidence ? `${r.confidence.toFixed(1)}%` : '-',
-      ]);
+      ];
+
+      if (includeConfidence) {
+        const confVal = r.confidence
+          ? `${Math.min(100, Number(r.confidence) > 1 ? Number(r.confidence) : Number(r.confidence) * 100).toFixed(1)}%`
+          : '-';
+        rowValues.push(confVal);
+      }
+
+      const row = worksheet.addRow(rowValues);
       row.height = 22;
 
       // Alternating zebra striping
@@ -400,7 +424,7 @@ router.get('/export-excel', async (req, res) => {
           right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
         };
 
-        if (colNumber === 1 || colNumber === 3 || colNumber === 5 || colNumber === 7 || colNumber === 8) {
+        if (colNumber === 1 || colNumber === 3 || colNumber === 5 || colNumber === 7) {
           cell.alignment = { horizontal: 'center', vertical: 'middle' };
         } else {
           cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
@@ -409,20 +433,24 @@ router.get('/export-excel', async (req, res) => {
     });
 
     // Auto-fit column widths
-    worksheet.columns = [
+    const columns = [
       { key: 'no', width: 6 },
       { key: 'name', width: 28 },
       { key: 'nomor_induk', width: 18 },
       { key: 'email', width: 26 },
       { key: 'timestamp', width: 22 },
       { key: 'kiosk_name', width: 22 },
-      { key: 'confidence', width: 22 },
     ];
+    if (includeConfidence) {
+      columns.push({ key: 'confidence', width: 22 });
+    }
+    worksheet.columns = columns;
 
-    const filename = `Laporan_Absensi_${start_date || 'semua'}_sd_${end_date || 'terbaru'}.xlsx`;
+    const filename = `Laporan_Presensi_Kapel_${start_date || 'semua'}_sd_${end_date || 'terbaru'}.xlsx`;
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
 
     await workbook.xlsx.write(res);
     res.end();

@@ -156,13 +156,18 @@ export default function AdminDashboard() {
     router.replace('/admin');
   };
 
-  const handleExportExcel = () => {
-    attendanceApi.exportExcel({
-      start_date: startDate || undefined,
-      end_date: endDate || undefined,
-      kiosk_id: selectedKiosk,
-    });
-    toast.success('File Excel sedang diunduh');
+  const handleExportExcel = async () => {
+    const toastId = toast.loading('Menyiapkan file Excel...');
+    try {
+      await attendanceApi.exportExcel({
+        start_date: startDate || undefined,
+        end_date: endDate || undefined,
+        kiosk_id: selectedKiosk,
+      });
+      toast.success('File Excel berhasil diunduh', { id: toastId });
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Gagal mengunduh file Excel', { id: toastId });
+    }
   };
 
   const handleDeleteUser = async (user: User) => {
@@ -188,7 +193,7 @@ export default function AdminDashboard() {
       <div className="min-h-screen bg-[#F4F5F7] flex items-center justify-center text-slate-600 font-sans text-sm">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-slate-300 border-t-blue-600 rounded-full animate-spin" />
-          <span>Memuat Dashboard PUSTEKOM...</span>
+          <span>Memuat Sistem Presensi Kapel...</span>
         </div>
       </div>
     );
@@ -221,9 +226,8 @@ export default function AdminDashboard() {
           <img src="/logo.png" alt="PUSTEKOM" className="h-8 object-contain" />
           <div className="h-5 w-px bg-slate-200" />
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold text-slate-900">PUSTEKOM</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-600">Dashboard Presensi</span>
+            <span className="font-semibold text-slate-900">Sistem Presensi Kapel</span>
+            <span className="text-slate-400">by PUSTEKOM</span>
           </div>
         </div>
 

@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { OAuth2Client } = require('google-auth-library');
 const axios = require('axios');
@@ -10,8 +9,6 @@ const { authenticateToken } = require('../middleware/auth');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-secret';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '12h';
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '961412708536-r7d1390rqd66hrnkgq9dctb58ur5rnh0.apps.googleusercontent.com';
 const INITIAL_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
 
@@ -24,23 +21,9 @@ const authLimiter = rateLimit({
   message: { error: 'Terlalu banyak percobaan autentikasi dari alamat IP ini. Harap coba lagi dalam 15 menit.' },
 });
 
-router.use('/login', authLimiter);
 router.use('/google', authLimiter);
 
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
-
-// Constant-time string comparison to prevent timing attacks
-function timingSafeCheck(input, expected) {
-  if (typeof input !== 'string' || typeof expected !== 'string') return false;
-  const bufInput = Buffer.from(input);
-  const bufExpected = Buffer.from(expected);
-  if (bufInput.length !== bufExpected.length) {
-    // Run dummy check with itself to maintain constant time
-    crypto.timingSafeEqual(bufInput, bufInput);
-    return false;
-  }
-  return crypto.timingSafeEqual(bufInput, bufExpected);
-}
 
 // POST /api/auth/google
 router.post('/google', async (req, res) => {
@@ -167,56 +150,25 @@ router.post('/google', async (req, res) => {
   }
 });
 
-// POST /api/auth/login (Traditional credentials fallback)
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username dan password wajib diisi' });
-  }
-
-  // Constant-time check
-  const isUserValid = timingSafeCheck(username, ADMIN_USERNAME);
-  const isPassValid = timingSafeCheck(password, ADMIN_PASSWORD);
-
-  if (!isUserValid || !isPassValid) {
-    return res.status(401).json({ error: 'Kredensial username atau password tidak valid' });
-  }
-
-  // Ensure default admin user exists in DB
-  const defaultEmail = `${username}@system.local`;
-  let adminRes = await query('SELECT * FROM admin_users WHERE email = $1', [defaultEmail]);
-  if (adminRes.rows.length === 0) {
-    adminRes = await query(
-      `INSERT INTO admin_users (email, name, role, status) VALUES ($1, $2, 'super_admin', 'ACTIVE') RETURNING *`,
-      [defaultEmail, 'Administrator Utama']
-    );
-  }
-
-  const admin = adminRes.rows[0];
-  const tokenPayload = {
-    id: admin.id,
-    email: admin.email,
-    name: admin.name,
-    role: admin.role || 'super_admin',
-    avatar_url: admin.avatar_url,
-  };
-
-  const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
-
-  res.json({
-    token,
-    expiresIn: JWT_EXPIRES_IN,
-    user: tokenPayload,
+// Local username/password login is permanently disabled (Google SSO only)
+router.post('/login', (req, res) => {
+  return res.status(403).json({
+    error: 'Login lokal dinonaktifkan. Silakan masuk menggunakan akun Google yang terdaftar.',
   });
 });
 
 // GET /api/auth/me
 router.get('/me', authenticateToken, async (req, res) => {
   try {
-    const adminRes = await query('SELECT id, email, name, role, avatar_url, status FROM admin_users WHERE id = $1', [req.user.id]);
+    const adminRes = await query(
+      'SELECT id, email, name, role, avatar_url, status FROM admin_users WHERE id = $1',
+      [req.user.id]
+    );
     if (adminRes.rows.length === 0) {
       return res.status(404).json({ error: 'Pengguna admin tidak ditemukan' });
+    }
+    if (adminRes.rows[0].status !== 'ACTIVE') {
+      return res.status(403).json({ error: 'Akun administrator dinonaktifkan' });
     }
     res.json({ user: adminRes.rows[0] });
   } catch (err) {
@@ -225,7 +177,7 @@ router.get('/me', authenticateToken, async (req, res) => {
 });
 
 // POST /api/auth/verify
-router.post('/verify', (req, res) => {
+router.post('/verify', async (req, res) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ valid: false, error: 'Token tidak disertakan' });
@@ -234,7 +186,14 @@ router.post('/verify', (req, res) => {
   const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    res.json({ valid: true, user: decoded });
+    const adminRes = await query(
+      'SELECT id, email, name, role, avatar_url, status FROM admin_users WHERE id = $1',
+      [decoded.id]
+    );
+    if (adminRes.rows.length === 0 || adminRes.rows[0].status !== 'ACTIVE') {
+      return res.status(401).json({ valid: false, error: 'Akun admin tidak aktif atau sudah dihapus' });
+    }
+    res.json({ valid: true, user: adminRes.rows[0] });
   } catch (err) {
     res.status(401).json({ valid: false, error: 'Token kedaluwarsa atau tidak valid' });
   }

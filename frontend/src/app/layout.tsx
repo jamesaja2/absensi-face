@@ -6,8 +6,8 @@ import { Toaster } from 'react-hot-toast';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Sistem Presensi PUSTEKOM',
-  description: 'Sistem presensi PUSTEKOM',
+  title: 'Sistem Presensi Kapel by PUSTEKOM',
+  description: 'Sistem Presensi Kapel by PUSTEKOM',
 };
 
 export default function RootLayout({

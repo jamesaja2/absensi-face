@@ -26,8 +26,6 @@ api.interceptors.request.use((config) => {
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export const authApi = {
-  login: (username: string, password: string) =>
-    api.post('/auth/login', { username, password }),
   googleLogin: (payload: string | { credential?: string; access_token?: string }) =>
     api.post('/auth/google', typeof payload === 'string' ? { credential: payload } : payload),
   verify: () =>
@@ -88,14 +86,35 @@ export const attendanceApi = {
 
   getAnalytics: () => api.get('/attendance/analytics'),
 
-  exportExcel: (params?: { start_date?: string; end_date?: string; kiosk_id?: string; user_id?: number }) => {
+  exportExcel: async (params?: { start_date?: string; end_date?: string; kiosk_id?: string; user_id?: number }) => {
     const filtered: Record<string, string> = {};
     if (params?.start_date) filtered.start_date = params.start_date;
     if (params?.end_date) filtered.end_date = params.end_date;
     if (params?.kiosk_id && params.kiosk_id !== 'all') filtered.kiosk_id = params.kiosk_id;
     if (params?.user_id) filtered.user_id = String(params.user_id);
-    const queryStr = new URLSearchParams(filtered).toString();
-    window.open(`${BACKEND_URL}/api/attendance/export-excel${queryStr ? '?' + queryStr : ''}`, '_blank');
+
+    const response = await api.get('/attendance/export-excel', {
+      params: filtered,
+      responseType: 'blob',
+    });
+
+    const disposition = response.headers['content-disposition'] || '';
+    const filenameMatch = disposition.match(/filename="?([^"]+)"?/i);
+    const filename =
+      filenameMatch?.[1] ||
+      `Laporan_Presensi_Kapel_${params?.start_date || 'semua'}_sd_${params?.end_date || 'terbaru'}.xlsx`;
+
+    const blob = new Blob([response.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
   },
 
   recognize: (blob: Blob, customKioskId?: string) => {
