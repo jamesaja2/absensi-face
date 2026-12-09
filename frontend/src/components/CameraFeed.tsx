@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { attendanceApi } from '@/lib/api';
 import { setKioskToken } from '@/lib/kiosk';
-import { ShieldCheck, Camera, AlertCircle, RefreshCw, Download, Zap } from 'lucide-react';
+import { Camera, RefreshCw, Download } from 'lucide-react';
 
 interface CameraFeedProps {
   className?: string;
@@ -36,7 +36,6 @@ export default function CameraFeed({ className = '', onFacesDetected }: CameraFe
   const [status, setStatus] = useState<'loading' | 'active' | 'denied' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isIdle, setIsIdle] = useState(true);
   const [detectedFaces, setDetectedFaces] = useState<DetectedFaceBox[]>([]);
 
   // Instantly wipe overlays and face detections when person walks away
@@ -117,19 +116,16 @@ export default function CameraFeed({ className = '', onFacesDetected }: CameraFe
       let title = 'MEMERIKSA...';
       let subtitle = '';
 
-      const rawConf = face.confidence || 0;
-      const normConf = rawConf > 1 ? rawConf : rawConf * 100;
-
       if (face.status === 'spoof' || !face.is_real) {
         strokeColor = '#dc2626';
         badgeBg = '#dc2626';
-        title = 'PERINGATAN SPOOFING';
-        subtitle = 'Layar HP / Foto Cetak Terdeteksi';
+        title = 'VERIFIKASI GAGAL';
+        subtitle = 'Arahkan wajah asli ke kamera';
       } else if (face.status === 'recognized') {
         strokeColor = '#16a34a';
         badgeBg = '#16a34a';
         title = (face.name || face.user?.name || 'HADIR').toUpperCase();
-        subtitle = `Terverifikasi (${Math.min(100, normConf).toFixed(0)}%)`;
+        subtitle = 'Presensi Tercatat';
       } else if (face.status === 'debounced') {
         strokeColor = '#2563eb';
         badgeBg = '#2563eb';
@@ -139,17 +135,17 @@ export default function CameraFeed({ className = '', onFacesDetected }: CameraFe
         strokeColor = '#2563eb';
         badgeBg = '#2563eb';
         title = (face.name || face.user?.name || 'SUDAH ABSEN').toUpperCase();
-        subtitle = `Waktu: ${face.formatted_time || 'Hari ini'}`;
+        subtitle = `Pukul ${face.formatted_time || 'Hari ini'}`;
       } else if (face.status === 'not_attended') {
         strokeColor = '#d97706';
         badgeBg = '#d97706';
         title = (face.name || face.user?.name || 'BELUM ABSEN').toUpperCase();
-        subtitle = 'Status: Belum Absen Hari Ini';
+        subtitle = 'Belum Absen Hari Ini';
       } else if (face.status === 'low_confidence' || face.status === 'unknown') {
         strokeColor = '#64748b';
         badgeBg = '#475569';
         title = 'TIDAK DIKENAL';
-        subtitle = 'Wajah Belum Terdaftar';
+        subtitle = 'Belum Terdaftar';
       }
 
       ctx.save();
@@ -263,7 +259,6 @@ export default function CameraFeed({ className = '', onFacesDetected }: CameraFe
         // If scene is completely static and no face is currently being tracked:
         // DO NOT send request! Gives server a complete break!
         if (avgDiff < 2.2 && detectedFaces.length === 0) {
-          setIsIdle(true);
           return;
         }
       } else {
@@ -271,9 +266,7 @@ export default function CameraFeed({ className = '', onFacesDetected }: CameraFe
       }
     }
 
-    setIsIdle(false);
-
-    // 3. Prepare high-res frame for AI Recognition
+    // 3. Prepare high-res frame for Recognition
     const canvas = captureCanvasRef.current;
     const context = canvas.getContext('2d');
     if (!context) return;
@@ -432,34 +425,7 @@ export default function CameraFeed({ className = '', onFacesDetected }: CameraFe
       {/* Hidden Offscreen Canvas for Frame Capture */}
       <canvas ref={captureCanvasRef} className="hidden" />
 
-      {/* Clean Badges when Camera Active */}
-      {status === 'active' && (
-        <>
-          <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none z-10">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/95 border border-slate-200 shadow-sm text-xs font-medium text-slate-800">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Kamera Aktif</span>
-            </div>
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50/95 border border-emerald-200 text-xs font-semibold text-emerald-800 shadow-sm">
-              <ShieldCheck size={13} className="text-emerald-600" />
-              <span>Anti-Spoofing</span>
-            </div>
-          </div>
-
-          <div className="absolute top-3 right-3 pointer-events-none z-10">
-            {isProcessing ? (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50/95 border border-blue-200 text-blue-700 text-xs font-medium shadow-sm">
-                <RefreshCw size={12} className="animate-spin text-blue-600" />
-                <span>Menganalisa...</span>
-              </div>
-            ) : isIdle ? (
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100/90 border border-slate-200 text-[10px] font-mono text-slate-500 shadow-xs">
-                <span>STANDBY</span>
-              </div>
-            ) : null}
-          </div>
-        </>
-      )}
+      {/* Minimal Camera Overlay (no technical/AI badges) */}
 
       {/* Loading State */}
       {status === 'loading' && (

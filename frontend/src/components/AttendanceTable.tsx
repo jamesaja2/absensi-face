@@ -2,7 +2,7 @@
 
 import { AttendanceLog } from '@/lib/api';
 import { useState } from 'react';
-import { ShieldCheck, Monitor, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 interface AttendanceTableProps {
   logs: AttendanceLog[];
@@ -45,48 +45,53 @@ export default function AttendanceTable({ logs }: AttendanceTableProps) {
     };
   };
 
+  const formatConfidence = (conf?: number | null) => {
+    if (conf === undefined || conf === null) return '—';
+    const num = Number(conf);
+    if (isNaN(num) || num <= 0) return '—';
+    const pct = num > 1 ? num : num * 100;
+    return `${Math.min(100, pct).toFixed(1)}%`;
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* Search Input */}
-      <div style={{ position: 'relative' }}>
-        <Search
-          size={16}
-          style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}
-        />
+    <div className="space-y-3">
+      {/* Search Bar */}
+      <div className="relative">
+        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           id="search-logs"
           type="text"
           placeholder="Cari nama, nomor induk, email, atau kiosk..."
           value={search}
           onChange={(e) => handleSearch(e.target.value)}
-          className="input"
-          style={{ paddingLeft: 40, width: '100%', boxSizing: 'border-box' }}
+          className="w-full h-10 pl-10 pr-4 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0051C3] focus:ring-1 focus:ring-[#0051C3]"
         />
       </div>
 
-      {/* Table Card */}
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+      {/* Table */}
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr>
-                <th style={{ width: 48 }}>#</th>
-                <th style={{ width: 56 }}>Foto</th>
-                <th>Nama Karyawan</th>
-                <th>Nomor Induk</th>
-                <th>Email</th>
-                <th>Waktu Presensi</th>
-                <th>Kiosk</th>
-                <th>Confidence</th>
-                <th>Anti-Spoof</th>
-                <th>Status</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                <th className="py-3 px-4 w-12">#</th>
+                <th className="py-3 px-4 w-12">Foto</th>
+                <th className="py-3 px-4">Nama</th>
+                <th className="py-3 px-4">Nomor Induk</th>
+                <th className="py-3 px-4">Email</th>
+                <th className="py-3 px-4">Waktu Presensi</th>
+                <th className="py-3 px-4">Kiosk</th>
+                <th className="py-3 px-4">Kepercayaan</th>
+                <th className="py-3 px-4">Status</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100 text-xs">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', padding: '48px 16px', color: '#94A3B8' }}>
-                    {search ? `Tidak ada hasil pencarian untuk "${search}"` : 'Belum ada data absensi untuk kriteria yang dipilih'}
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                    {search
+                      ? `Tidak ada hasil untuk "${search}"`
+                      : 'Belum ada data presensi untuk filter yang dipilih'}
                   </td>
                 </tr>
               ) : (
@@ -94,75 +99,41 @@ export default function AttendanceTable({ logs }: AttendanceTableProps) {
                   const { date, time } = formatDateTime(log.timestamp);
                   const globalIdx = (safeCurrentPage - 1) * PAGE_SIZE + idx + 1;
                   return (
-                    <tr key={log.id}>
-                      <td style={{ color: '#94A3B8', fontFamily: 'monospace', fontSize: 12 }}>{globalIdx}</td>
-                      <td>
-                        <div
-                          style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: '50%',
-                            background: '#EFF6FF',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            overflow: 'hidden',
-                            fontSize: 12,
-                            fontWeight: 700,
-                            color: '#2563EB',
-                            border: '1px solid #DBEAFE',
-                          }}
-                        >
+                    <tr key={log.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2.5 px-4 font-mono text-slate-400">{globalIdx}</td>
+                      <td className="py-2.5 px-4">
+                        <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center overflow-hidden shrink-0">
                           {log.photo_url ? (
                             <img
                               src={log.photo_url}
                               alt={log.name}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = 'none';
+                              }}
                             />
                           ) : (
                             log.name.charAt(0)
                           )}
                         </div>
                       </td>
-                      <td style={{ fontWeight: 600, color: '#0F172A' }}>{log.name}</td>
-                      <td style={{ fontFamily: 'monospace', color: '#475569', fontSize: 13 }}>{log.nomor_induk}</td>
-                      <td style={{ color: '#64748B', fontSize: 13 }}>{log.email || '—'}</td>
-                      <td>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: '#0F172A', fontFamily: 'monospace' }}>{time}</div>
-                        <div style={{ fontSize: 11, color: '#94A3B8' }}>{date}</div>
+                      <td className="py-2.5 px-4 font-semibold text-slate-900">{log.name}</td>
+                      <td className="py-2.5 px-4 font-mono text-slate-600">{log.nomor_induk}</td>
+                      <td className="py-2.5 px-4 text-slate-500">{log.email || '—'}</td>
+                      <td className="py-2.5 px-4">
+                        <div className="font-mono font-semibold text-slate-900 tabular-nums">{time}</div>
+                        <div className="text-[11px] text-slate-400">{date}</div>
                       </td>
-                      <td>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#334155', background: '#F8FAFC', padding: '3px 8px', borderRadius: 6, border: '1px solid #E2E8F0' }}>
-                          <Monitor size={12} color="#64748B" />
-                          <span>{log.kiosk_name || log.kiosk_id || 'Kiosk'}</span>
-                        </div>
+                      <td className="py-2.5 px-4 text-slate-700">
+                        {log.kiosk_name || log.kiosk_id || 'Kiosk'}
                       </td>
-                      <td>
-                        <span style={{ fontWeight: 700, color: '#059669', fontSize: 13 }}>
-                          {log.confidence ? `${log.confidence.toFixed(1)}%` : '—'}
+                      <td className="py-2.5 px-4 font-mono font-semibold text-slate-800 tabular-nums">
+                        {formatConfidence(log.confidence)}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {log.status}
                         </span>
-                      </td>
-                      <td>
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            fontSize: 11,
-                            fontWeight: 600,
-                            padding: '2px 6px',
-                            borderRadius: 4,
-                            background: log.is_real ? '#ECFDF5' : '#FEF2F2',
-                            color: log.is_real ? '#059669' : '#DC2626',
-                          }}
-                        >
-                          <ShieldCheck size={12} />
-                          {log.is_real ? 'Live / Asli' : 'Spoof'}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="badge badge-success">{log.status}</span>
                       </td>
                     </tr>
                   );
@@ -172,40 +143,30 @@ export default function AttendanceTable({ logs }: AttendanceTableProps) {
           </table>
         </div>
 
-        {/* Pagination footer */}
+        {/* Pagination */}
         {filtered.length > 0 && (
-          <div
-            style={{
-              padding: '12px 18px',
-              borderTop: '1px solid var(--color-border)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              background: '#FAFAFA',
-            }}
-          >
-            <span style={{ fontSize: 12, color: '#64748B' }}>
-              Menampilkan {(safeCurrentPage - 1) * PAGE_SIZE + 1}–{Math.min(safeCurrentPage * PAGE_SIZE, filtered.length)} dari {filtered.length} log
+          <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
+            <span>
+              Menampilkan {(safeCurrentPage - 1) * PAGE_SIZE + 1}–
+              {Math.min(safeCurrentPage * PAGE_SIZE, filtered.length)} dari {filtered.length} data
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setPage(Math.max(1, safeCurrentPage - 1))}
                 disabled={safeCurrentPage <= 1}
-                className="btn btn-ghost"
-                style={{ padding: '4px 10px', fontSize: 12, opacity: safeCurrentPage <= 1 ? 0.3 : 1 }}
+                className="px-2.5 py-1 border border-slate-300 bg-white rounded hover:bg-slate-50 disabled:opacity-40"
               >
-                ← Sebelumnya
+                Sebelumnya
               </button>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#334155', padding: '0 8px' }}>
-                Halaman {safeCurrentPage} dari {totalPages}
+              <span className="font-medium text-slate-700 px-1">
+                {safeCurrentPage} / {totalPages}
               </span>
               <button
                 onClick={() => setPage(Math.min(totalPages, safeCurrentPage + 1))}
                 disabled={safeCurrentPage >= totalPages}
-                className="btn btn-ghost"
-                style={{ padding: '4px 10px', fontSize: 12, opacity: safeCurrentPage >= totalPages ? 0.3 : 1 }}
+                className="px-2.5 py-1 border border-slate-300 bg-white rounded hover:bg-slate-50 disabled:opacity-40"
               >
-                Berikutnya →
+                Berikutnya
               </button>
             </div>
           </div>

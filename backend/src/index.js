@@ -22,7 +22,7 @@ const corsOptions = {
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'X-Kiosk-Id', 'x-kiosk-id'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'X-Kiosk-Id', 'x-kiosk-id', 'X-Kiosk-Token', 'x-kiosk-token'],
 };
 
 const io = new Server(server, {

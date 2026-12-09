@@ -3,16 +3,19 @@ const router = express.Router();
 const { query } = require('../db');
 const { authenticateToken, requireRole } = require('../middleware/auth');
 
+const PRIMARY_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
+
 // All routes require authentication
 router.use(authenticateToken);
 
-// GET /api/admin/users - List all admin accounts
+// GET /api/admin/users - List all admin accounts (primary super admin first)
 router.get('/', requireRole(['super_admin', 'admin']), async (req, res) => {
   try {
     const result = await query(
       `SELECT id, email, name, role, avatar_url, status, created_at, updated_at
        FROM admin_users
-       ORDER BY created_at ASC`
+       ORDER BY CASE WHEN LOWER(email) = LOWER($1) THEN 0 ELSE 1 END, created_at ASC`,
+      [PRIMARY_SUPER_ADMIN_EMAIL]
     );
     res.json({ admins: result.rows });
   } catch (err) {
@@ -64,9 +67,12 @@ router.patch('/:id', requireRole('super_admin'), async (req, res) => {
   const { role, status, name } = req.body;
 
   try {
-    // Prevent deactivating or demoting the last super_admin
+    // Protect primary super admin and prevent deactivating/demoting the last super_admin
     if (status === 'INACTIVE' || (role && role !== 'super_admin')) {
-      const targetUser = await query('SELECT role FROM admin_users WHERE id = $1', [id]);
+      const targetUser = await query('SELECT email, role FROM admin_users WHERE id = $1', [id]);
+      if (targetUser.rows.length > 0 && targetUser.rows[0].email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL) {
+        return res.status(400).json({ error: 'Tidak dapat menonaktifkan atau mengubah role Super Admin utama' });
+      }
       if (targetUser.rows.length > 0 && targetUser.rows[0].role === 'super_admin') {
         const superCount = await query("SELECT count(*) as count FROM admin_users WHERE role = 'super_admin' AND status = 'ACTIVE'");
         if (parseInt(superCount.rows[0].count) <= 1) {
@@ -128,9 +134,13 @@ router.delete('/:id', requireRole('super_admin'), async (req, res) => {
       return res.status(400).json({ error: 'Anda tidak dapat menghapus akun Anda sendiri' });
     }
 
-    const targetUser = await query('SELECT role FROM admin_users WHERE id = $1', [id]);
+    const targetUser = await query('SELECT email, role FROM admin_users WHERE id = $1', [id]);
     if (targetUser.rows.length === 0) {
       return res.status(404).json({ error: 'Admin tidak ditemukan' });
+    }
+
+    if (targetUser.rows[0].email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL) {
+      return res.status(400).json({ error: 'Tidak dapat menghapus Super Admin utama' });
     }
 
     if (targetUser.rows[0].role === 'super_admin') {

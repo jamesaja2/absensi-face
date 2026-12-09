@@ -13,7 +13,7 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '12h';
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '961412708536-r7d1390rqd66hrnkgq9dctb58ur5rnh0.apps.googleusercontent.com';
-const INITIAL_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || '').toLowerCase();
+const INITIAL_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
 
 // Rate limiter for authentication endpoints: max 20 attempts per 15 minutes per IP
 const authLimiter = rateLimit({
@@ -44,40 +44,61 @@ function timingSafeCheck(input, expected) {
 
 // POST /api/auth/google
 router.post('/google', async (req, res) => {
-  const { credential } = req.body;
+  const { credential, access_token } = req.body;
 
-  if (!credential || typeof credential !== 'string') {
+  if ((!credential || typeof credential !== 'string') && (!access_token || typeof access_token !== 'string')) {
     return res.status(400).json({ error: 'Token kredensial Google OAuth wajib disertakan' });
   }
 
   try {
     let email, name, picture, emailVerified;
 
-    // Verify token with Google OAuth
-    if (googleClient && GOOGLE_CLIENT_ID) {
-      const ticket = await googleClient.verifyIdToken({
-        idToken: credential,
-        audience: GOOGLE_CLIENT_ID,
-      });
-      const payload = ticket.getPayload();
-      email = payload.email?.toLowerCase();
-      name = payload.name || payload.email;
-      picture = payload.picture;
-      emailVerified = payload.email_verified;
-    } else {
-      // Direct tokeninfo verification
-      const infoRes = await axios.get(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-      const payload = infoRes.data;
+    if (credential) {
+      // Flow 1: Google Identity Services ID Token
+      if (googleClient && GOOGLE_CLIENT_ID) {
+        const ticket = await googleClient.verifyIdToken({
+          idToken: credential,
+          audience: GOOGLE_CLIENT_ID,
+        });
+        const payload = ticket.getPayload();
+        email = payload.email?.toLowerCase();
+        name = payload.name || payload.email;
+        picture = payload.picture;
+        emailVerified = payload.email_verified;
+      } else {
+        const infoRes = await axios.get(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+        const payload = infoRes.data;
 
-      // Strict security: If GOOGLE_CLIENT_ID is configured, audience MUST match!
-      if (GOOGLE_CLIENT_ID && payload.aud !== GOOGLE_CLIENT_ID) {
-        return res.status(401).json({ error: 'Keamanan ditolak: Audience OAuth Token tidak cocok dengan Client ID server.' });
+        if (GOOGLE_CLIENT_ID && payload.aud !== GOOGLE_CLIENT_ID) {
+          return res.status(401).json({ error: 'Keamanan ditolak: Audience OAuth Token tidak cocok dengan Client ID server.' });
+        }
+
+        email = payload.email?.toLowerCase();
+        name = payload.name || payload.email;
+        picture = payload.picture;
+        emailVerified = payload.email_verified === 'true' || payload.email_verified === true;
+      }
+    } else if (access_token) {
+      // Flow 2: OAuth2 Access Token (verified strictly against GOOGLE_CLIENT_ID)
+      const tokenInfoRes = await axios.get(
+        `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(access_token)}`
+      );
+      const tokenInfo = tokenInfoRes.data;
+      const tokenAudience = tokenInfo.aud || tokenInfo.azp;
+
+      if (GOOGLE_CLIENT_ID && tokenAudience !== GOOGLE_CLIENT_ID) {
+        return res.status(401).json({ error: 'Keamanan ditolak: Token Google tidak cocok dengan Client ID server.' });
       }
 
-      email = payload.email?.toLowerCase();
-      name = payload.name || payload.email;
-      picture = payload.picture;
-      emailVerified = payload.email_verified === 'true' || payload.email_verified === true;
+      const userInfoRes = await axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${access_token}` },
+      });
+      const profile = userInfoRes.data;
+
+      email = profile.email?.toLowerCase();
+      name = profile.name || profile.email;
+      picture = profile.picture;
+      emailVerified = profile.email_verified === true || profile.email_verified === 'true';
     }
 
     if (!email) {

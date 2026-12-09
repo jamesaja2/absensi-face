@@ -14,7 +14,7 @@ import {
   Kiosk,
   AdminUser,
 } from '@/lib/api';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import AttendanceTable from '@/components/AttendanceTable';
 import UserForm from '@/components/UserForm';
 import CSVImporter from '@/components/CSVImporter';
@@ -32,7 +32,6 @@ import {
   RefreshCw,
   ExternalLink,
   Filter,
-  UserCheck,
 } from 'lucide-react';
 
 type Tab = 'analytics' | 'attendance' | 'kiosks' | 'users' | 'admins' | 'import';
@@ -196,37 +195,35 @@ export default function AdminDashboard() {
   }
 
   const navItems = [
-    { id: 'analytics' as Tab, label: 'Ringkasan & Metrik', icon: BarChart3, badge: null },
-    { id: 'attendance' as Tab, label: 'Log Presensi & Export', icon: FileSpreadsheet, badge: logsTotal > 0 ? String(logsTotal) : null },
+    { id: 'analytics' as Tab, label: 'Ringkasan', icon: BarChart3, badge: null },
+    { id: 'attendance' as Tab, label: 'Log Presensi', icon: FileSpreadsheet, badge: logsTotal > 0 ? String(logsTotal) : null },
     {
       id: 'kiosks' as Tab,
-      label: 'Terminal Kiosk',
+      label: 'Kiosk',
       icon: Monitor,
       badge:
         kiosks.filter((k) => k.status === 'PENDING').length > 0
-          ? `${kiosks.filter((k) => k.status === 'PENDING').length} PENDING`
+          ? `${kiosks.filter((k) => k.status === 'PENDING').length} Pending`
           : null,
     },
-    { id: 'users' as Tab, label: 'Data Karyawan & Wajah', icon: Users, badge: users.length > 0 ? String(users.length) : null },
-    { id: 'admins' as Tab, label: 'Akun Admin & Roles', icon: ShieldCheck, badge: null },
+    { id: 'users' as Tab, label: 'Karyawan', icon: Users, badge: users.length > 0 ? String(users.length) : null },
+    { id: 'admins' as Tab, label: 'Admin', icon: ShieldCheck, badge: null },
     { id: 'import' as Tab, label: 'Import CSV', icon: Upload, badge: null },
   ];
 
   const pendingKiosksCount = kiosks.filter((k) => k.status === 'PENDING').length;
 
   return (
-    <div className="min-h-screen bg-[#F4F5F7] text-slate-800 flex flex-col font-sans select-none">
-      <Toaster position="top-center" />
-
-      {/* ── TOP HEADER (Cloudflare Style Navbar) ────────────────────── */}
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 shadow-sm z-20">
-        <div className="flex items-center gap-4">
-          <img src="/logo.png" alt="PUSTEKOM" className="h-9 object-contain" />
-          <div className="h-6 w-px bg-slate-200" />
+    <div className="min-h-screen bg-[#F7F8FA] text-slate-900 flex flex-col font-sans">
+      {/* Top Navbar */}
+      <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 z-20">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="PUSTEKOM" className="h-8 object-contain" />
+          <div className="h-5 w-px bg-slate-200" />
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-bold text-slate-900">PUSTEKOM</span>
-            <span className="text-slate-400">/</span>
-            <span className="text-slate-600 font-medium">Dashboard Presensi</span>
+            <span className="font-semibold text-slate-900">PUSTEKOM</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-slate-600">Dashboard Presensi</span>
           </div>
         </div>
 
@@ -255,16 +252,20 @@ export default function AdminDashboard() {
 
           {/* User profile & Logout */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
-                {currentUser?.name?.charAt(0) || 'A'}
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+                {currentUser?.avatar_url ? (
+                  <img src={currentUser.avatar_url} alt={currentUser.name} className="w-full h-full object-cover" />
+                ) : (
+                  currentUser?.name?.charAt(0) || 'A'
+                )}
               </div>
               <div className="hidden sm:block text-left">
-                <div className="text-xs font-bold text-slate-900 leading-tight">
+                <div className="text-xs font-semibold text-slate-900 leading-tight">
                   {currentUser?.name || 'Administrator'}
                 </div>
-                <div className="text-[10px] text-blue-700 font-semibold uppercase">
-                  {currentUser?.role?.replace('_', ' ') || 'ADMIN'}
+                <div className="text-[11px] text-slate-500 leading-tight">
+                  {currentUser?.email || currentUser?.role?.replace('_', ' ')}
                 </div>
               </div>
             </div>
@@ -410,11 +411,11 @@ export default function AdminDashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                  Data Wajah & Karyawan Terdaftar ({users.length})
+                <h2 className="text-base font-semibold text-slate-900 tracking-tight">
+                  Daftar Karyawan ({users.length})
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Model biometrik ArcFace menyimpan embedding wajah untuk setiap karyawan yang terdaftar.
+                  Kelola data dan foto karyawan yang terdaftar pada sistem presensi.
                 </p>
               </div>
 
@@ -423,22 +424,22 @@ export default function AdminDashboard() {
                   setEditingUser(null);
                   setShowUserForm(true);
                 }}
-                className="px-3.5 py-2 bg-[#0051C3] hover:bg-[#0045A5] text-white text-xs font-semibold rounded flex items-center gap-1.5 shadow-sm transition-colors"
+                className="px-3.5 py-2 bg-[#0051C3] hover:bg-[#0041A3] text-white text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors"
               >
-                <span>+ Tambah Karyawan Baru</span>
+                <span>+ Tambah Karyawan</span>
               </button>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-600 font-semibold">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                     <th className="py-3 px-4 w-12">Foto</th>
                     <th className="py-3 px-4">Nama Lengkap</th>
                     <th className="py-3 px-4">Nomor Induk</th>
                     <th className="py-3 px-4">Email</th>
                     <th className="py-3 px-4">Total Presensi</th>
-                    <th className="py-3 px-4">Status AI Model</th>
+                    <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -453,7 +454,7 @@ export default function AdminDashboard() {
                     users.map((user) => (
                       <tr key={user.id} className="hover:bg-slate-50 transition-colors">
                         <td className="py-2.5 px-4">
-                          <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center overflow-hidden shrink-0">
                             {user.photo_url ? (
                               <img
                                 src={user.photo_url}
@@ -471,17 +472,17 @@ export default function AdminDashboard() {
                         <td className="py-2.5 px-4 font-semibold text-slate-900">{user.name}</td>
                         <td className="py-2.5 px-4 font-mono text-slate-600">{user.nomor_induk}</td>
                         <td className="py-2.5 px-4 text-slate-500">{user.email || '—'}</td>
-                        <td className="py-2.5 px-4 font-bold text-blue-600 font-mono">
-                          {user.total_attendance ?? 0}x
+                        <td className="py-2.5 px-4 font-semibold text-slate-800 font-mono">
+                          {user.total_attendance ?? 0}
                         </td>
                         <td className="py-2.5 px-4">
                           {user.compreface_subject_id ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                              ● Trained (Active)
+                            <span className="inline-flex items-center text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                              Terdaftar
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
-                              Belum Terdaftar
+                            <span className="inline-flex items-center text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+                              Belum Ada Foto
                             </span>
                           )}
                         </td>

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Kiosk, kiosksApi } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { Check, X, Edit2, Trash2, Monitor, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Check, X, Edit2, Trash2 } from 'lucide-react';
 
 interface KiosksTabProps {
   kiosks: Kiosk[];
@@ -19,7 +19,7 @@ export default function KiosksTab({ kiosks, onRefresh }: KiosksTabProps) {
     setLoadingId(kioskId);
     try {
       await kiosksApi.update(kioskId, { status });
-      toast.success(`Kiosk ${status === 'APPROVED' ? 'berhasil disetujui (Approved)' : 'ditolak'}`);
+      toast.success(`Kiosk ${status === 'APPROVED' ? 'disetujui' : 'dinonaktifkan'}`);
       onRefresh();
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Gagal mengubah status kiosk');
@@ -63,44 +63,45 @@ export default function KiosksTab({ kiosks, onRefresh }: KiosksTabProps) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Header Info */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: '#0F172A' }}>
-            Manajemen Otorisasi Kiosk Terminal
+          <h2 className="text-base font-semibold text-slate-900 tracking-tight">
+            Manajemen Kiosk
           </h2>
-          <p style={{ fontSize: 13, color: '#64748B', marginTop: 2 }}>
-            Hanya Kiosk dengan status <strong>APPROVED</strong> yang dapat merekam absensi kehadiran. Kiosk yang belum di-acc hanya berfungsi dalam mode pemeriksaan (cek status jam berapa sudah absen).
+          <p className="text-xs text-slate-500 mt-0.5">
+            Hanya kiosk berstatus Disetujui yang dapat mencatat presensi. Kiosk lain hanya dapat memeriksa status kehadiran.
           </p>
         </div>
 
-        <button onClick={onRefresh} className="btn btn-secondary" style={{ fontSize: 12 }}>
-          Segarkan Data
+        <button
+          onClick={onRefresh}
+          className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-md transition-colors shrink-0"
+        >
+          Segarkan
         </button>
       </div>
 
-      {/* Kiosks Table */}
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr>
-                <th>Status</th>
-                <th>Nama Kiosk</th>
-                <th>Kiosk ID</th>
-                <th>IP Address</th>
-                <th>Terakhir Online</th>
-                <th>Presensi Hari Ini</th>
-                <th>Total Presensi</th>
-                <th style={{ textAlign: 'right' }}>Aksi Persetujuan</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Nama Kiosk</th>
+                <th className="py-3 px-4">Kiosk ID</th>
+                <th className="py-3 px-4">IP Address</th>
+                <th className="py-3 px-4">Terakhir Aktif</th>
+                <th className="py-3 px-4">Hari Ini</th>
+                <th className="py-3 px-4">Total</th>
+                <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100 text-xs">
               {kiosks.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '48px 16px', color: '#94A3B8' }}>
-                    Belum ada terminal kiosk yang terhubung. Buka halaman utama terminal untuk mendaftarkan kiosk baru secara otomatis.
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                    Belum ada kiosk terdaftar. Buka halaman utama presensi untuk mendaftarkan perangkat baru.
                   </td>
                 </tr>
               ) : (
@@ -110,122 +111,61 @@ export default function KiosksTab({ kiosks, onRefresh }: KiosksTabProps) {
                   const isRejected = k.status === 'REJECTED';
 
                   return (
-                    <tr key={k.id}>
-                      <td>
+                    <tr key={k.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2.5 px-4">
                         {isApproved && (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '3px 8px',
-                              borderRadius: 999,
-                              background: '#ECFDF5',
-                              color: '#059669',
-                              fontSize: 11,
-                              fontWeight: 700,
-                            }}
-                          >
-                            <ShieldCheck size={12} /> APPROVED
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Disetujui
                           </span>
                         )}
                         {isPending && (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '3px 8px',
-                              borderRadius: 999,
-                              background: '#FEF3C7',
-                              color: '#B45309',
-                              fontSize: 11,
-                              fontWeight: 700,
-                            }}
-                          >
-                            <AlertCircle size={12} /> PENDING
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                            Pending
                           </span>
                         )}
                         {isRejected && (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '3px 8px',
-                              borderRadius: 999,
-                              background: '#FEE2E2',
-                              color: '#DC2626',
-                              fontSize: 11,
-                              fontWeight: 700,
-                            }}
-                          >
-                            <X size={12} /> REJECTED
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                            Ditolak
                           </span>
                         )}
                       </td>
 
-                      <td style={{ fontWeight: 600, color: '#0F172A' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <Monitor size={15} color="#64748B" />
+                      <td className="py-2.5 px-4 font-semibold text-slate-900">
+                        <div className="flex items-center gap-2">
                           <span>{k.name}</span>
                           <button
                             onClick={() => {
                               setEditingKiosk(k);
                               setEditName(k.name);
                             }}
-                            style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#94A3B8', padding: 2 }}
-                            title="Edit Nama"
+                            className="text-slate-400 hover:text-slate-700 p-0.5"
+                            title="Ubah nama"
                           >
                             <Edit2 size={12} />
                           </button>
                         </div>
                       </td>
 
-                      <td>
-                        <code style={{ fontSize: 12, background: '#F1F5F9', padding: '2px 6px', borderRadius: 4, color: '#334155' }}>
+                      <td className="py-2.5 px-4">
+                        <code className="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono">
                           {k.kiosk_id}
                         </code>
                       </td>
 
-                      <td style={{ color: '#64748B', fontSize: 12 }}>
-                        {k.ip_address || '—'}
-                      </td>
+                      <td className="py-2.5 px-4 text-slate-500 font-mono">{k.ip_address || '—'}</td>
+                      <td className="py-2.5 px-4 text-slate-600">{formatLastSeen(k.last_seen)}</td>
+                      <td className="py-2.5 px-4 font-semibold text-slate-900 font-mono">{k.today_attendance || 0}</td>
+                      <td className="py-2.5 px-4 text-slate-500 font-mono">{k.total_attendance || 0}</td>
 
-                      <td style={{ color: '#475569', fontSize: 12 }}>
-                        {formatLastSeen(k.last_seen)}
-                      </td>
-
-                      <td style={{ fontWeight: 700, color: '#2563EB', fontSize: 13 }}>
-                        {k.today_attendance || 0}
-                      </td>
-
-                      <td style={{ color: '#64748B', fontSize: 13 }}>
-                        {k.total_attendance || 0}
-                      </td>
-
-                      <td>
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center justify-end gap-1.5">
                           {!isApproved && (
                             <button
                               onClick={() => handleUpdateStatus(k.kiosk_id, 'APPROVED')}
                               disabled={loadingId === k.kiosk_id}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '5px 10px',
-                                borderRadius: 6,
-                                border: 'none',
-                                background: '#10B981',
-                                color: '#fff',
-                                fontSize: 12,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                              }}
-                              title="Setujui Kiosk untuk merekam absensi"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0051C3] hover:bg-[#0041A3] text-white text-xs font-medium disabled:opacity-50"
                             >
-                              <Check size={13} /> Approve
+                              <Check size={12} /> Setujui
                             </button>
                           )}
 
@@ -233,36 +173,16 @@ export default function KiosksTab({ kiosks, onRefresh }: KiosksTabProps) {
                             <button
                               onClick={() => handleUpdateStatus(k.kiosk_id, 'REJECTED')}
                               disabled={loadingId === k.kiosk_id}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '5px 10px',
-                                borderRadius: 6,
-                                border: '1px solid #CBD5E1',
-                                background: '#fff',
-                                color: '#DC2626',
-                                fontSize: 12,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                              }}
-                              title="Cabut persetujuan Kiosk"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-rose-600 text-xs font-medium disabled:opacity-50"
                             >
-                              <X size={13} /> Cabut
+                              <X size={12} /> Cabut
                             </button>
                           )}
 
                           <button
                             onClick={() => handleDelete(k)}
-                            style={{
-                              padding: '5px 8px',
-                              borderRadius: 6,
-                              border: 'none',
-                              background: '#FEE2E2',
-                              color: '#DC2626',
-                              cursor: 'pointer',
-                            }}
-                            title="Hapus Kiosk"
+                            className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            title="Hapus kiosk"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -279,22 +199,27 @@ export default function KiosksTab({ kiosks, onRefresh }: KiosksTabProps) {
 
       {/* Edit Name Modal */}
       {editingKiosk && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)' }}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 380, maxWidth: '90vw' }}>
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>Ubah Nama Kiosk</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white border border-slate-200 rounded-lg p-6 w-full max-w-sm shadow-lg space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900">Ubah Nama Kiosk</h3>
             <input
               type="text"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="input"
-              style={{ width: '100%', marginBottom: 16 }}
+              className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-md focus:border-[#0051C3] focus:ring-1 focus:ring-[#0051C3] outline-none"
               placeholder="Contoh: Kiosk Lobby Depan"
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button onClick={() => setEditingKiosk(null)} className="btn btn-secondary">
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setEditingKiosk(null)}
+                className="px-3.5 py-2 border border-slate-300 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
                 Batal
               </button>
-              <button onClick={handleSaveName} className="btn btn-primary">
+              <button
+                onClick={handleSaveName}
+                className="px-4 py-2 bg-[#0051C3] hover:bg-[#0041A3] text-white rounded-md text-xs font-medium"
+              >
                 Simpan
               </button>
             </div>
@@ -304,4 +229,3 @@ export default function KiosksTab({ kiosks, onRefresh }: KiosksTabProps) {
     </div>
   );
 }
-

@@ -176,8 +176,8 @@ export default function UserForm({ user, onSave, onClose }: UserFormProps) {
           {isEdit && user?.compreface_subject_id && (
             <div className="card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
               <span className="status-dot online" />
-              <p style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                CompreFace Subject: <span style={{ fontFamily: 'monospace', color: 'var(--color-accent)' }}>{user.compreface_subject_id}</span>
+              <p style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                Data wajah sudah terdaftar
               </p>
             </div>
           )}

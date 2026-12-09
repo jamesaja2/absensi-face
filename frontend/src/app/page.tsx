@@ -6,16 +6,13 @@ import { attendanceApi, AttendanceLog, kiosksApi } from '@/lib/api';
 import { getKioskId, getKioskName, setKioskName, setKioskToken } from '@/lib/kiosk';
 import CameraFeed from '@/components/CameraFeed';
 import AttendancePopup, { PopupEvent } from '@/components/AttendancePopup';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import {
   Monitor,
   CheckCircle2,
   AlertCircle,
   Settings,
-  ShieldCheck,
   Clock,
-  ArrowRight,
-  Info,
 } from 'lucide-react';
 
 export default function KioskPage() {
@@ -174,15 +171,15 @@ export default function KioskPage() {
   }, [kioskId, showPopup]);
 
   const handleFacesDetected = useCallback((faces: any[]) => {
-    // Local detection feedback for spoofing
+    // Verification failure feedback
     const spoofFace = faces.find((f) => f.status === 'spoof' || !f.is_real);
     if (spoofFace) {
       showPopup({
         id: `spoof_${Date.now()}`,
         mode: 'ATTENDANCE',
         status: 'spoof',
-        name: 'Peringatan Spoofing',
-        message: 'Layar HP atau media cetak terdeteksi (Anti-Spoofing)',
+        name: 'Verifikasi Gagal',
+        message: 'Arahkan wajah asli secara langsung ke kamera',
       });
       return;
     }
@@ -217,11 +214,11 @@ export default function KioskPage() {
   };
 
   const formatConfidence = (conf?: number | null) => {
-    if (conf === undefined || conf === null) return 'Hadir';
+    if (conf === undefined || conf === null) return '';
     const num = Number(conf);
-    if (isNaN(num) || num <= 0) return 'Hadir';
+    if (isNaN(num) || num <= 0) return '';
     const percentage = num > 1 ? num : num * 100;
-    return `${Math.min(100, percentage).toFixed(0)}% Cocok`;
+    return `${Math.min(100, percentage).toFixed(0)}%`;
   };
 
   const getInitial = (name: string) => (name || '?').charAt(0).toUpperCase();
@@ -236,173 +233,133 @@ export default function KioskPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F4F5F7] text-slate-800 flex flex-col select-none font-sans">
-      <Toaster position="top-center" />
-
-      {/* Floating Biometric Event Notification Badge */}
+    <main className="min-h-screen bg-[#F7F8FA] text-slate-900 flex flex-col select-none font-sans">
+      {/* Floating Event Notification */}
       <AttendancePopup
         event={popupEvent}
         onDismiss={handleDismissPopup}
         autoDismissMs={4000}
       />
 
-      {/* ── CLEAN TOP NAVBAR (Cloudflare Style) ────────────────────── */}
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 shadow-sm z-20">
+      {/* Top Navbar */}
+      <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 z-20">
         {/* Brand Logo & Title */}
-        <div className="flex items-center gap-3.5">
-          <img src="/logo.png" alt="PUSTEKOM" className="h-9 object-contain" />
-          <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-          <div>
-            <h1 className="text-sm font-bold text-slate-900 leading-tight">
-              Sistem Presensi Wajah PUSTEKOM
-            </h1>
-            <p className="text-[11px] text-slate-500 font-medium">Terminal Multi-Face & Anti-Spoofing</p>
-          </div>
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="PUSTEKOM" className="h-8 object-contain" />
+          <div className="h-5 w-px bg-slate-200 hidden sm:block" />
+          <h1 className="text-sm font-semibold text-slate-900 tracking-tight">
+            Sistem Presensi PUSTEKOM
+          </h1>
         </div>
 
         {/* Center: Kiosk Status Pill */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center">
           <button
             onClick={() => setShowKioskModal(true)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-              isApproved === true
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                : isApproved === false
-                ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
-            }`}
-            title="Klik untuk info & pengaturan terminal"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors"
+            title="Pengaturan kiosk"
           >
-            <Monitor size={14} className={isApproved === true ? 'text-emerald-600' : 'text-amber-600'} />
+            <Monitor size={14} className="text-slate-500" />
             <span>{kioskNameState || kioskId}</span>
-            <span className="text-slate-300">•</span>
+            <span className="text-slate-300">|</span>
             {isApproved === true ? (
-              <span className="flex items-center gap-1 font-bold text-emerald-700">
+              <span className="flex items-center gap-1 font-medium text-emerald-700">
                 <CheckCircle2 size={13} />
-                <span>Approved (Pencatat Presensi)</span>
+                <span>Aktif</span>
               </span>
             ) : isApproved === false ? (
-              <span className="flex items-center gap-1 font-bold text-amber-700">
+              <span className="flex items-center gap-1 font-medium text-amber-700">
                 <AlertCircle size={13} />
-                <span>Mode Cek (Menunggu Persetujuan)</span>
+                <span>Mode Cek</span>
               </span>
             ) : (
-              <span>Memeriksa status...</span>
+              <span className="text-slate-400">Memeriksa...</span>
             )}
-            <Settings size={13} className="text-slate-400 ml-1" />
+            <Settings size={13} className="text-slate-400 ml-0.5" />
           </button>
         </div>
 
-        {/* Right: Connection dot */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span
-              className={`w-2.5 h-2.5 rounded-full ${
-                socketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
-              }`}
-            />
-            <span>{socketConnected ? 'Online' : 'Offline'}</span>
-          </div>
+        {/* Right: Connection Status */}
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              socketConnected ? 'bg-emerald-500' : 'bg-red-500'
+            }`}
+          />
+          <span>{socketConnected ? 'Online' : 'Offline'}</span>
         </div>
       </header>
 
-      {/* ── UNAPPROVED KIOSK WARNING BANNER ──────────────────────────── */}
+      {/* Unapproved Kiosk Banner */}
       {isApproved === false && (
-        <div className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-center justify-between text-xs text-amber-900">
+        <div className="bg-amber-50 border-b border-amber-200 px-6 py-2 flex items-center justify-between text-xs text-amber-900">
           <div className="flex items-center gap-2">
-            <AlertCircle size={15} className="text-amber-600 shrink-0" />
+            <AlertCircle size={14} className="text-amber-600 shrink-0" />
             <span>
-              <strong>Terminal dalam Mode Pemeriksaan:</strong> Kiosk ID{' '}
-              <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-semibold text-amber-900">
-                {kioskId}
-              </code>{' '}
-              belum disetujui Admin. Wajah dikenali untuk <em>memeriksa status jam absen</em>, namun{' '}
-              <strong>tidak mencatat presensi baru</strong> sampai disetujui di Admin Dashboard.
+              Kiosk <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-semibold">{kioskId}</code> belum disetujui admin. Saat ini berjalan dalam mode cek status kehadiran.
             </span>
           </div>
           <button
             onClick={() => setShowKioskModal(true)}
-            className="underline underline-offset-2 font-semibold text-amber-800 hover:text-amber-950 shrink-0 ml-4"
+            className="underline underline-offset-2 font-medium text-amber-800 hover:text-amber-950 shrink-0 ml-4"
           >
-            Info Kiosk
+            Detail
           </button>
         </div>
       )}
 
-      {/* ── MAIN WORKSPACE GRID ──────────────────────────────────────── */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 p-6 min-h-0 overflow-hidden">
-        {/* LEFT COLUMN: Camera & Time */}
+      {/* Main Workspace */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 p-5 min-h-0 overflow-hidden max-w-[1600px] w-full mx-auto">
+        {/* Left Column: Clock & Camera */}
         <div className="flex flex-col gap-4 min-h-0">
-          {/* Synchronized Precision Clock Card */}
-          <div className="bg-white border border-slate-200 rounded-lg p-5 flex items-center justify-between shadow-sm">
-            <div>
-              <div className="text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 font-mono">
+          {/* Clock Card */}
+          <div className="bg-white border border-slate-200 rounded-lg px-5 py-4 flex items-center justify-between">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl lg:text-4xl font-bold tracking-tight text-slate-900 font-mono tabular-nums">
                 {formatTime(currentTime)}
-                <span className="text-xs font-sans text-slate-500 ml-2 font-medium">WIB</span>
-              </div>
-              <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-2">
-                <Clock size={13} className="text-blue-600" />
-                <span className="capitalize">{formatDate(currentTime)}</span>
-              </div>
+              </span>
+              <span className="text-xs font-medium text-slate-500">WIB</span>
             </div>
 
-            <div className="text-right">
-              <div className="text-[10px] uppercase font-semibold tracking-wider text-slate-400">
-                Mode Terminal
-              </div>
-              <div
-                className={`text-xs font-bold mt-1 px-2.5 py-1 rounded inline-flex items-center gap-1.5 border ${
-                  isApproved
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${isApproved ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                <span>{isApproved ? 'Presensi Otomatis Aktif' : 'Cek Status Kehadiran'}</span>
-              </div>
+            <div className="text-xs text-slate-600 flex items-center gap-1.5">
+              <Clock size={14} className="text-slate-400" />
+              <span className="capitalize">{formatDate(currentTime)}</span>
             </div>
           </div>
 
-          {/* Camera Viewport Container */}
+          {/* Camera Feed */}
           <div className="flex-1 min-h-[380px] relative">
             <CameraFeed className="w-full h-full" onFacesDetected={handleFacesDetected} />
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Live Attendance Feed */}
-        <div className="flex flex-col gap-4 min-h-0">
-          <div className="flex-1 bg-white border border-slate-200 rounded-lg flex flex-col overflow-hidden shadow-sm">
-            {/* Stream Header */}
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-blue-600" />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Aktivitas Kehadiran Terakhir
-                </span>
-              </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
-                {recentLogs.length} Terakhir
+        {/* Right Column: Recent Attendance */}
+        <div className="flex flex-col min-h-0">
+          <div className="flex-1 bg-white border border-slate-200 rounded-lg flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-800">
+                Kehadiran Terakhir
+              </span>
+              <span className="text-xs font-medium text-slate-500">
+                {recentLogs.length} data
               </span>
             </div>
 
             {/* Attendance List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
               {recentLogs.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-2">
-                  <Clock size={24} className="text-slate-300" />
-                  <div className="text-xs font-medium text-slate-500">Belum ada presensi tercatat hari ini</div>
-                  <div className="text-[11px] text-slate-400 max-w-xs">
-                    Karyawan yang terdeteksi di terminal akan otomatis muncul di sini.
-                  </div>
+                <div className="h-full flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-1.5">
+                  <Clock size={22} className="text-slate-300" />
+                  <div className="text-xs font-medium text-slate-500">Belum ada presensi hari ini</div>
                 </div>
               ) : (
                 recentLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-3 rounded-md hover:bg-slate-50 transition-colors flex items-center gap-3.5 group"
+                    className="px-4 py-3 hover:bg-slate-50 transition-colors flex items-center gap-3"
                   >
-                    {/* User Avatar */}
-                    <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">
+                    <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-semibold text-xs shrink-0 overflow-hidden">
                       {log.photo_url ? (
                         <img src={log.photo_url} alt={log.name} className="w-full h-full object-cover" />
                       ) : (
@@ -410,9 +367,8 @@ export default function KioskPage() {
                       )}
                     </div>
 
-                    {/* Metadata */}
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">
+                      <div className="text-xs font-semibold text-slate-900 truncate">
                         {log.name}
                       </div>
                       <div className="text-[11px] text-slate-500 truncate mt-0.5">
@@ -420,37 +376,32 @@ export default function KioskPage() {
                       </div>
                     </div>
 
-                    {/* Timestamp & Score */}
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-bold text-emerald-700 font-mono">
+                      <div className="text-xs font-semibold text-slate-800 font-mono tabular-nums">
                         {formatLogTime(log.timestamp)}
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        {formatConfidence(log.confidence)}
-                      </div>
+                      {formatConfidence(log.confidence) && (
+                        <div className="text-[11px] text-slate-400 mt-0.5">
+                          {formatConfidence(log.confidence)}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))
               )}
             </div>
-
-            {/* Bottom Status Footer */}
-            <div className="p-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-[11px] text-slate-500">
-              <span>PUSTEKOM Biometric Terminal</span>
-              <span className="font-semibold text-emerald-700">Online & Terenkripsi</span>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* ── KIOSK SETTINGS MODAL ── */}
+      {/* Kiosk Settings Modal */}
       {showKioskModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="bg-white border border-slate-200 rounded-lg p-6 w-full max-w-md shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white border border-slate-200 rounded-lg p-6 w-full max-w-md shadow-lg space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <Monitor size={18} className="text-blue-600" />
-                <h3 className="font-bold text-sm text-slate-900">Pengaturan Terminal Kiosk</h3>
+                <Monitor size={16} className="text-slate-600" />
+                <h3 className="font-semibold text-sm text-slate-900">Pengaturan Kiosk</h3>
               </div>
               <button
                 onClick={() => setShowKioskModal(false)}
@@ -460,38 +411,32 @@ export default function KioskPage() {
               </button>
             </div>
 
-            {/* Kiosk Info Box */}
             <div className="bg-slate-50 border border-slate-200 rounded-md p-3.5 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Kiosk ID:</span>
-                <span className="font-mono font-bold text-slate-800">{kioskId}</span>
+                <span className="text-slate-500">Kiosk ID</span>
+                <span className="font-mono font-semibold text-slate-800">{kioskId}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Status Lisensi:</span>
-                <span className={isApproved ? 'font-bold text-emerald-700' : 'font-bold text-amber-700'}>
-                  {isApproved ? 'APPROVED (Pencatat Resmi)' : 'PENDING (Menunggu Persetujuan Admin)'}
+                <span className="text-slate-500">Status</span>
+                <span className={isApproved ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
+                  {isApproved ? 'Disetujui (Aktif)' : 'Menunggu Persetujuan Admin'}
                 </span>
               </div>
             </div>
 
-            {/* Terminal Name Input */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
-                Nama Lokasi Terminal
+              <label className="block text-xs font-medium text-slate-700">
+                Nama Lokasi Kiosk
               </label>
               <input
                 type="text"
                 value={tempKioskName}
                 onChange={(e) => setTempKioskName(e.target.value)}
-                placeholder="Contoh: Kiosk Lobi Utama Lt. 1"
-                className="w-full bg-white border border-slate-300 rounded-md px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                placeholder="Contoh: Kiosk Lobi Utama"
+                className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0051C3] focus:ring-1 focus:ring-[#0051C3]"
               />
-              <p className="text-[11px] text-slate-500">
-                Beri nama yang jelas untuk membedakan lokasi fisik perangkat kiosk ini.
-              </p>
             </div>
 
-            {/* Actions */}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowKioskModal(false)}
@@ -501,7 +446,7 @@ export default function KioskPage() {
               </button>
               <button
                 onClick={handleSaveKioskName}
-                className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-sm"
+                className="px-4 py-2 rounded-md bg-[#0051C3] hover:bg-[#0041A3] text-xs font-medium text-white"
               >
                 Simpan
               </button>

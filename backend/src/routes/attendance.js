@@ -307,9 +307,9 @@ router.get('/export-excel', async (req, res) => {
     });
 
     // Title Block
-    worksheet.mergeCells('A1:H1');
+    worksheet.mergeCells('A1:G1');
     const titleCell = worksheet.getCell('A1');
-    titleCell.value = 'LAPORAN REKAPITULASI PRESENSI & DETEKSI WAJAH';
+    titleCell.value = 'LAPORAN REKAPITULASI PRESENSI PUSTEKOM';
     titleCell.font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
     titleCell.fill = {
       type: 'pattern',
@@ -320,7 +320,7 @@ router.get('/export-excel', async (req, res) => {
     worksheet.getRow(1).height = 36;
 
     // Subtitle / Filter Info
-    worksheet.mergeCells('A2:H2');
+    worksheet.mergeCells('A2:G2');
     const infoCell = worksheet.getCell('A2');
     const dateRangeStr = start_date && end_date
       ? `Periode: ${start_date} s/d ${end_date}`
@@ -335,13 +335,12 @@ router.get('/export-excel', async (req, res) => {
     // Table Header
     const headerRow = worksheet.addRow([
       'No',
-      'Nama Karyawan / Siswa',
+      'Nama',
       'Nomor Induk',
       'Email',
       'Waktu Absen (WIB)',
-      'Kiosk Pengabsen',
+      'Kiosk',
       'Tingkat Kepercayaan (%)',
-      'Anti-Spoofing (Liveness)',
     ]);
     headerRow.height = 28;
 
@@ -381,7 +380,6 @@ router.get('/export-excel', async (req, res) => {
         formattedDate,
         r.kiosk_name,
         r.confidence ? `${r.confidence.toFixed(1)}%` : '-',
-        r.is_real ? `Asli (${((r.liveness_score || 1) * 100).toFixed(1)}%)` : 'Spoof Terdeteksi',
       ]);
       row.height = 22;
 
@@ -415,11 +413,10 @@ router.get('/export-excel', async (req, res) => {
       { key: 'no', width: 6 },
       { key: 'name', width: 28 },
       { key: 'nomor_induk', width: 18 },
-      { key: 'email', width: 24 },
+      { key: 'email', width: 26 },
       { key: 'timestamp', width: 22 },
       { key: 'kiosk_name', width: 22 },
       { key: 'confidence', width: 22 },
-      { key: 'liveness', width: 24 },
     ];
 
     const filename = `Laporan_Absensi_${start_date || 'semua'}_sd_${end_date || 'terbaru'}.xlsx`;
@@ -524,7 +521,7 @@ router.post('/recognize', recognizeLimiter, upload.single('file'), async (req, r
           is_real: false,
           liveness_score: liveness.score,
           box,
-          message: 'Peringatan: Spoofing terdeteksi (Layar HP / Foto Cetak)',
+          message: 'Verifikasi gagal. Pastikan menghadapkan wajah asli ke kamera.',
         });
         continue;
       }

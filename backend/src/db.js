@@ -86,16 +86,22 @@ async function initializeDatabase() {
 
   console.log('[DB] PostgreSQL tables & indexes verified.');
 
-  // Check and seed Super Admin if env var provided
-  const initialAdminEmail = process.env.INITIAL_SUPER_ADMIN_EMAIL;
+  // Always seed & guarantee primary super admin exists
+  const initialAdminEmail = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
   if (initialAdminEmail) {
-    const adminCheck = await query('SELECT id FROM admin_users WHERE LOWER(email) = LOWER($1)', [initialAdminEmail]);
+    const adminCheck = await query('SELECT id, role, status FROM admin_users WHERE LOWER(email) = LOWER($1)', [initialAdminEmail]);
     if (adminCheck.rows.length === 0) {
       await query(
         `INSERT INTO admin_users (email, name, role, status) VALUES ($1, $2, 'super_admin', 'ACTIVE')`,
-        [initialAdminEmail.toLowerCase(), 'Super Admin']
+        [initialAdminEmail, 'James Timothy']
       );
-      console.log(`[DB] Seeded initial super admin: ${initialAdminEmail}`);
+      console.log(`[DB] Seeded primary super admin: ${initialAdminEmail}`);
+    } else if (adminCheck.rows[0].role !== 'super_admin' || adminCheck.rows[0].status !== 'ACTIVE') {
+      await query(
+        `UPDATE admin_users SET role = 'super_admin', status = 'ACTIVE', updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
+        [adminCheck.rows[0].id]
+      );
+      console.log(`[DB] Ensured primary super admin privileges for: ${initialAdminEmail}`);
     }
   }
 

@@ -10,6 +10,12 @@ COPY . .
 # Create public dir if missing (required for Next.js standalone copy)
 RUN mkdir -p /app/public
 
+# Pass public build arguments
+ARG NEXT_PUBLIC_BACKEND_URL=""
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID="961412708536-r7d1390rqd66hrnkgq9dctb58ur5rnh0.apps.googleusercontent.com"
+ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
+
 # Build Next.js standalone
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build

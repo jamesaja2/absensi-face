@@ -6,9 +6,8 @@ import { Toaster } from 'react-hot-toast';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Sistem Absensi Kapel PUSTEKOM | by James',
-  description: 'Sistem absensi berbasis pengenalan wajah menggunakan AI - PUSTEKOM',
-  keywords: 'absensi, facial recognition, attendance, PUSTEKOM, CompreFace',
+  title: 'Sistem Presensi PUSTEKOM',
+  description: 'Sistem presensi PUSTEKOM',
 };
 
 export default function RootLayout({

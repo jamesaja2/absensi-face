@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { Check, Info, AlertTriangle, X, ShieldCheck, Clock } from 'lucide-react';
+import { Check, Info, AlertTriangle, X } from 'lucide-react';
 
 export interface PopupEvent {
   id: string;
@@ -87,15 +87,15 @@ export default function AttendancePopup({
     badgeBg = 'bg-sky-50 text-sky-700 border-sky-200';
   } else if (isAlreadyAttended) {
     accentColor = '#2563eb';
-    badgeLabel = 'MODE CEK: SUDAH ABSEN';
+    badgeLabel = 'SUDAH ABSEN';
     badgeBg = 'bg-blue-50 text-blue-700 border-blue-200';
   } else if (isNotAttended) {
     accentColor = '#d97706';
-    badgeLabel = 'MODE CEK: BELUM ABSEN';
+    badgeLabel = 'BELUM ABSEN';
     badgeBg = 'bg-amber-50 text-amber-700 border-amber-200';
   } else if (isSpoof) {
     accentColor = '#dc2626';
-    badgeLabel = 'SPOOFING TERDETEKSI';
+    badgeLabel = 'VERIFIKASI GAGAL';
     badgeBg = 'bg-rose-50 text-rose-700 border-rose-200';
   }
 
@@ -113,19 +113,13 @@ export default function AttendancePopup({
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-bold tracking-wider uppercase border ${badgeBg}`}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold tracking-wide uppercase border ${badgeBg}`}
             >
-              {isSuccess && <Check size={12} strokeWidth={3} />}
+              {isSuccess && <Check size={12} strokeWidth={2.5} />}
               {isSpoof && <AlertTriangle size={12} />}
               {(isAlreadyAttended || isNotAttended || isDebounced) && <Info size={12} />}
               <span>{badgeLabel}</span>
             </span>
-
-            {event.confidence && (
-              <span className="text-[11px] font-semibold text-slate-500">
-                {Math.min(100, Number(event.confidence) > 1 ? Number(event.confidence) : Number(event.confidence) * 100).toFixed(0)}% Cocok
-              </span>
-            )}
           </div>
 
           <button

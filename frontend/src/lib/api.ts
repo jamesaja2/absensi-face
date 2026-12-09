@@ -28,8 +28,8 @@ api.interceptors.request.use((config) => {
 export const authApi = {
   login: (username: string, password: string) =>
     api.post('/auth/login', { username, password }),
-  googleLogin: (credential: string) =>
-    api.post('/auth/google', { credential }),
+  googleLogin: (payload: string | { credential?: string; access_token?: string }) =>
+    api.post('/auth/google', typeof payload === 'string' ? { credential: payload } : payload),
   verify: () =>
     api.post('/auth/verify'),
   getMe: () =>

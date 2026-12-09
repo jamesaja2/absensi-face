@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { AdminUser, adminUsersApi } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { Shield, UserPlus, Trash2, Check, X, ShieldAlert, UserCheck } from 'lucide-react';
+import { UserPlus, Trash2 } from 'lucide-react';
+
+const PRIMARY_ADMIN_EMAIL = 'jamestimothyaja@gmail.com';
 
 interface AdminUsersTabProps {
   admins: AdminUser[];
@@ -32,7 +34,7 @@ export default function AdminUsersTab({ admins, currentAdminEmail, onRefresh }: 
         name: newName.trim(),
         role: newRole,
       });
-      toast.success('Admin baru berhasil didaftarkan');
+      toast.success('Admin baru berhasil ditambahkan');
       setShowAddModal(false);
       setNewEmail('');
       setNewName('');
@@ -49,7 +51,7 @@ export default function AdminUsersTab({ admins, currentAdminEmail, onRefresh }: 
     const nextStatus = admin.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
     try {
       await adminUsersApi.update(admin.id, { status: nextStatus });
-      toast.success(`Akun ${admin.name} sekarang ${nextStatus}`);
+      toast.success(`Status ${admin.name} diubah menjadi ${nextStatus === 'ACTIVE' ? 'Aktif' : 'Nonaktif'}`);
       onRefresh();
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Gagal mengubah status');
@@ -59,7 +61,7 @@ export default function AdminUsersTab({ admins, currentAdminEmail, onRefresh }: 
   const handleChangeRole = async (admin: AdminUser, newRoleValue: string) => {
     try {
       await adminUsersApi.update(admin.id, { role: newRoleValue });
-      toast.success(`Role ${admin.name} diubah menjadi ${newRoleValue}`);
+      toast.success(`Role ${admin.name} diperbarui`);
       onRefresh();
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Gagal mengubah role');
@@ -77,172 +79,133 @@ export default function AdminUsersTab({ admins, currentAdminEmail, onRefresh }: 
     }
   };
 
-  const getRoleBadge = (role: string) => {
-    if (role === 'super_admin') {
-      return (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 999, background: '#F5F3FF', color: '#7C3AED', fontSize: 11, fontWeight: 700 }}>
-          <ShieldAlert size={12} /> SUPER ADMIN
-        </span>
-      );
-    } else if (role === 'admin') {
-      return (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 999, background: '#EFF6FF', color: '#2563EB', fontSize: 11, fontWeight: 700 }}>
-          <Shield size={12} /> ADMIN
-        </span>
-      );
-    } else {
-      return (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 999, background: '#F0FDF4', color: '#16A34A', fontSize: 11, fontWeight: 700 }}>
-          <UserCheck size={12} /> OPERATOR
-        </span>
-      );
-    }
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: '#0F172A' }}>
-            Manajemen Akun Administrator & Hak Akses
+          <h2 className="text-base font-semibold text-slate-900 tracking-tight">
+            Manajemen Admin
           </h2>
-          <p style={{ fontSize: 13, color: '#64748B', marginTop: 2 }}>
-            Kelola admin yang memiliki wewenang mengakses panel dashboard, menyetujui kiosk, dan mengunduh laporan presensi.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Daftar akun Google yang memiliki akses ke dashboard beserta perannya.
           </p>
         </div>
 
         <button
           onClick={() => setShowAddModal(true)}
-          className="btn btn-primary"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0051C3] hover:bg-[#0041A3] text-white text-xs font-medium rounded-md transition-colors shrink-0"
         >
           <UserPlus size={14} /> Tambah Admin
         </button>
       </div>
 
-      {/* Admin Table */}
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr>
-                <th style={{ width: 56 }}>Foto</th>
-                <th>Nama Administrator</th>
-                <th>Email Akun (Google / Login)</th>
-                <th>Tingkat Role</th>
-                <th>Status Akun</th>
-                <th>Terdaftar Pada</th>
-                <th style={{ textAlign: 'right' }}>Aksi</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                <th className="py-3 px-4 w-12">Foto</th>
+                <th className="py-3 px-4">Nama</th>
+                <th className="py-3 px-4">Email Google</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Terdaftar</th>
+                <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100 text-xs">
               {admins.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '48px 16px', color: '#94A3B8' }}>
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     Belum ada data admin terdaftar.
                   </td>
                 </tr>
               ) : (
                 admins.map((adm) => {
-                  const isCurrent = Boolean(currentAdminEmail && adm.email.toLowerCase() === currentAdminEmail.toLowerCase());
+                  const isCurrent = Boolean(
+                    currentAdminEmail && adm.email.toLowerCase() === currentAdminEmail.toLowerCase()
+                  );
+                  const isPrimary = adm.email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
+                  const isLastSuper =
+                    adm.role === 'super_admin' &&
+                    admins.filter((a) => a.role === 'super_admin').length <= 1;
+
                   return (
-                    <tr key={adm.id}>
-                      <td>
-                        <div
-                          style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: '50%',
-                            background: '#F1F5F9',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            overflow: 'hidden',
-                            fontSize: 12,
-                            fontWeight: 700,
-                            color: '#334155',
-                          }}
-                        >
+                    <tr key={adm.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2.5 px-4">
+                        <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center overflow-hidden shrink-0">
                           {adm.avatar_url ? (
-                            <img src={adm.avatar_url} alt={adm.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            <img src={adm.avatar_url} alt={adm.name} className="w-full h-full object-cover" />
                           ) : (
                             adm.name.charAt(0).toUpperCase()
                           )}
                         </div>
                       </td>
 
-                      <td style={{ fontWeight: 600, color: '#0F172A' }}>
-                        {adm.name} {isCurrent && <span style={{ fontSize: 11, color: '#2563EB', marginLeft: 4 }}>(Anda)</span>}
+                      <td className="py-2.5 px-4 font-semibold text-slate-900">
+                        <div className="flex items-center gap-1.5">
+                          <span>{adm.name}</span>
+                          {isPrimary && (
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-50 text-[#0051C3] border border-blue-200">
+                              Utama
+                            </span>
+                          )}
+                          {isCurrent && (
+                            <span className="text-[11px] font-normal text-slate-400">(Anda)</span>
+                          )}
+                        </div>
                       </td>
 
-                      <td style={{ color: '#475569', fontSize: 13 }}>{adm.email}</td>
+                      <td className="py-2.5 px-4 text-slate-600">{adm.email}</td>
 
-                      <td>
+                      <td className="py-2.5 px-4">
                         <select
                           value={adm.role}
                           onChange={(e) => handleChangeRole(adm, e.target.value)}
-                          disabled={adm.role === 'super_admin' && admins.filter(a => a.role === 'super_admin').length <= 1}
-                          style={{
-                            padding: '4px 8px',
-                            borderRadius: 6,
-                            border: '1px solid #CBD5E1',
-                            fontSize: 12,
-                            background: '#fff',
-                            cursor: 'pointer',
-                          }}
+                          disabled={isPrimary || isLastSuper}
+                          className="px-2 py-1 border border-slate-300 rounded text-xs bg-white text-slate-800 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
                         >
                           <option value="super_admin">Super Admin</option>
                           <option value="admin">Admin</option>
-                          <option value="operator">Operator / Viewer</option>
+                          <option value="operator">Operator</option>
                         </select>
                       </td>
 
-                      <td>
+                      <td className="py-2.5 px-4">
                         <button
                           onClick={() => handleToggleStatus(adm)}
-                          style={{
-                            border: 'none',
-                            background: 'none',
-                            cursor: 'pointer',
-                            padding: 0,
-                          }}
+                          disabled={isPrimary}
+                          className="disabled:cursor-not-allowed"
                         >
                           {adm.status === 'ACTIVE' ? (
-                            <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: '#ECFDF5', color: '#059669' }}>
-                              AKTIF
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Aktif
                             </span>
                           ) : (
-                            <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: '#F1F5F9', color: '#64748B' }}>
-                              NONAKTIF
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                              Nonaktif
                             </span>
                           )}
                         </button>
                       </td>
 
-                      <td style={{ color: '#64748B', fontSize: 12 }}>
-                        {new Date(adm.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      <td className="py-2.5 px-4 text-slate-500">
+                        {new Date(adm.created_at).toLocaleDateString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
                       </td>
 
-                      <td>
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                          <button
-                            onClick={() => handleDelete(adm)}
-                            disabled={isCurrent}
-                            style={{
-                              padding: '5px 8px',
-                              borderRadius: 6,
-                              border: 'none',
-                              background: '#FEE2E2',
-                              color: '#DC2626',
-                              cursor: isCurrent ? 'not-allowed' : 'pointer',
-                              opacity: isCurrent ? 0.3 : 1,
-                            }}
-                            title="Hapus Hak Akses Admin"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
+                      <td className="py-2.5 px-4 text-right">
+                        <button
+                          onClick={() => handleDelete(adm)}
+                          disabled={isCurrent || isPrimary}
+                          className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                          title={isPrimary ? 'Admin utama tidak dapat dihapus' : 'Hapus admin'}
+                        >
+                          <Trash2 size={13} />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -255,18 +218,16 @@ export default function AdminUsersTab({ admins, currentAdminEmail, onRefresh }: 
 
       {/* Add Admin Modal */}
       {showAddModal && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)' }}>
-          <div style={{ background: '#fff', borderRadius: 16, padding: 28, width: 440, maxWidth: '90vw', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
-            <h3 style={{ fontSize: 17, fontWeight: 700, color: '#0F172A', marginBottom: 6 }}>
-              Tambah Administrator Baru
-            </h3>
-            <p style={{ fontSize: 13, color: '#64748B', marginBottom: 20 }}>
-              Masukkan alamat email Google akun yang akan diizinkan login sebagai administrator.
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white border border-slate-200 rounded-lg p-6 w-full max-w-md shadow-lg">
+            <h3 className="text-sm font-semibold text-slate-900">Tambah Admin Baru</h3>
+            <p className="text-xs text-slate-500 mt-1 mb-5">
+              Masukkan email akun Google yang akan diizinkan masuk ke dashboard.
             </p>
 
-            <form onSubmit={handleAddAdmin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <form onSubmit={handleAddAdmin} className="space-y-4">
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
                   Nama Lengkap
                 </label>
                 <input
@@ -275,63 +236,54 @@ export default function AdminUsersTab({ admins, currentAdminEmail, onRefresh }: 
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Contoh: Budi Santoso"
-                  className="input"
-                  style={{ width: '100%', boxSizing: 'border-box' }}
+                  className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-md focus:border-[#0051C3] focus:ring-1 focus:ring-[#0051C3] outline-none"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
-                  Alamat Email (Akun Google)
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Email Google
                 </label>
                 <input
                   type="email"
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="budi@example.com"
-                  className="input"
-                  style={{ width: '100%', boxSizing: 'border-box' }}
+                  placeholder="nama@gmail.com"
+                  className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-md focus:border-[#0051C3] focus:ring-1 focus:ring-[#0051C3] outline-none"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
-                  Tingkat Hak Akses (Role)
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Role
                 </label>
                 <select
                   value={newRole}
                   onChange={(e: any) => setNewRole(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #CBD5E1',
-                    fontSize: 14,
-                    boxSizing: 'border-box',
-                  }}
+                  className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-md focus:border-[#0051C3] focus:ring-1 focus:ring-[#0051C3] outline-none"
                 >
-                  <option value="admin">Admin (Kelola User, Kiosk & Export)</option>
-                  <option value="super_admin">Super Admin (Akses Penuh Termasuk Kelola Admin)</option>
-                  <option value="operator">Operator / Viewer (Lihat & Export Presensi Saja)</option>
+                  <option value="admin">Admin (Kelola Karyawan, Kiosk & Export)</option>
+                  <option value="super_admin">Super Admin (Akses Penuh)</option>
+                  <option value="operator">Operator (Lihat & Export Presensi)</option>
                 </select>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="btn btn-secondary"
                   disabled={submitting}
+                  className="px-3.5 py-2 border border-slate-300 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-primary"
                   disabled={submitting}
+                  className="px-4 py-2 bg-[#0051C3] hover:bg-[#0041A3] text-white rounded-md text-xs font-medium disabled:opacity-50"
                 >
-                  {submitting ? 'Menyimpan...' : 'Tambahkan Admin'}
+                  {submitting ? 'Menyimpan...' : 'Tambahkan'}
                 </button>
               </div>
             </form>
