@@ -10,7 +10,7 @@ const { authenticateToken } = require('../middleware/auth');
 const JWT_SECRET = process.env.JWT_SECRET || 'change-this-secret';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '12h';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '961412708536-r7d1390rqd66hrnkgq9dctb58ur5rnh0.apps.googleusercontent.com';
-const INITIAL_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
+const INITIAL_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'cremojo.ind@gmail.com').trim().toLowerCase();
 
 // Rate limiter for authentication endpoints: max 20 attempts per 15 minutes per IP
 const authLimiter = rateLimit({
@@ -123,16 +123,21 @@ router.post('/google', async (req, res) => {
       return res.status(403).json({ error: 'Akun administrator Anda sedang dinonaktifkan. Hubungi Super Admin.' });
     }
 
-    // Update avatar and name if changed
+    // Update avatar only; preserve admin-configured name (only fill if empty in DB)
+    const displayName = (admin.name && admin.name.trim()) ? admin.name.trim() : name;
     await query(
-      `UPDATE admin_users SET avatar_url = COALESCE($1, avatar_url), name = COALESCE($2, name), updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
+      `UPDATE admin_users
+       SET avatar_url = COALESCE($1, avatar_url),
+           name = COALESCE(NULLIF(TRIM(name), ''), $2),
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3`,
       [picture || null, name, admin.id]
     );
 
     const tokenPayload = {
       id: admin.id,
       email: admin.email,
-      name: admin.name,
+      name: displayName,
       role: admin.role,
       avatar_url: picture || admin.avatar_url,
     };

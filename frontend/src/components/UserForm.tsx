@@ -42,7 +42,7 @@ export default function UserForm({ user, onSave, onClose }: UserFormProps) {
       const form = new FormData();
       form.append('name', name);
       form.append('nomor_induk', nomorInduk);
-      if (email) form.append('email', email);
+      form.append('email', email);
       if (photoUrl) form.append('photo_url', photoUrl);
       if (photoFile) form.append('photo', photoFile);
 
@@ -136,11 +136,8 @@ export default function UserForm({ user, onSave, onClose }: UserFormProps) {
               value={nomorInduk}
               onChange={(e) => setNomorInduk(e.target.value)}
               placeholder="e.g. 12345678"
-              disabled={isEdit}
               className="input"
-              style={isEdit ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
             />
-            {isEdit && <p style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 4 }}>Nomor Induk tidak dapat diubah setelah dibuat.</p>}
           </div>
 
           {/* Email */}

@@ -109,21 +109,21 @@ export default function AdminDashboard() {
     try {
       const res = await usersApi.getAll();
       setUsers(res.data.users || []);
-    } catch {}
+    } catch { }
   }, []);
 
   const loadKiosks = useCallback(async () => {
     try {
       const res = await kiosksApi.getAll();
       setKiosks(res.data.kiosks || []);
-    } catch {}
+    } catch { }
   }, []);
 
   const loadAdminUsers = useCallback(async () => {
     try {
       const res = await adminUsersApi.getAll();
       setAdminUsers(res.data.admins || []);
-    } catch {}
+    } catch { }
   }, []);
 
   const refreshAllData = useCallback(async () => {
@@ -295,23 +295,21 @@ export default function AdminDashboard() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`py-3.5 px-3 inline-flex items-center gap-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
-                  isActive
+                className={`py-3.5 px-3 inline-flex items-center gap-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${isActive
                     ? 'border-[#0051C3] text-[#0051C3]'
                     : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
-                }`}
+                  }`}
               >
                 <Icon size={15} />
                 <span>{item.label}</span>
                 {item.badge && (
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      item.id === 'kiosks' && pendingKiosksCount > 0
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${item.id === 'kiosks' && pendingKiosksCount > 0
                         ? 'bg-amber-100 text-amber-800'
                         : isActive
-                        ? 'bg-blue-100 text-blue-800'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
+                          ? 'bg-blue-100 text-blue-800'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
                   >
                     {item.badge}
                   </span>
@@ -523,7 +521,10 @@ export default function AdminDashboard() {
           <AdminUsersTab
             admins={adminUsers}
             currentAdminEmail={currentUser?.email}
-            onRefresh={loadAdminUsers}
+            onRefresh={() => {
+              loadAdminUsers();
+              authApi.getMe().then((res) => setCurrentUser(res.data.user)).catch(() => {});
+            }}
           />
         )}
 

@@ -86,20 +86,22 @@ async function initializeDatabase() {
 
   console.log('[DB] PostgreSQL tables & indexes verified.');
 
-  // Remove legacy local fallback admin account (admin / admin123) permanently
-  const removedLegacy = await query(`DELETE FROM admin_users WHERE LOWER(email) = 'admin@system.local'`);
+  // Remove legacy local fallback admin account and deprecated default admin permanently
+  const removedLegacy = await query(
+    `DELETE FROM admin_users WHERE LOWER(email) IN ('admin@system.local', 'jamestimothyaja@gmail.com')`
+  );
   if (removedLegacy.rowCount > 0) {
-    console.log('[DB] Removed legacy local admin account (admin@system.local).');
+    console.log(`[DB] Removed ${removedLegacy.rowCount} deprecated admin account(s).`);
   }
 
   // Always seed & guarantee primary super admin exists
-  const initialAdminEmail = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
+  const initialAdminEmail = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'cremojo.ind@gmail.com').trim().toLowerCase();
   if (initialAdminEmail) {
     const adminCheck = await query('SELECT id, role, status FROM admin_users WHERE LOWER(email) = LOWER($1)', [initialAdminEmail]);
     if (adminCheck.rows.length === 0) {
       await query(
         `INSERT INTO admin_users (email, name, role, status) VALUES ($1, $2, 'super_admin', 'ACTIVE')`,
-        [initialAdminEmail, 'James Timothy']
+        [initialAdminEmail, 'Super Admin']
       );
       console.log(`[DB] Seeded primary super admin: ${initialAdminEmail}`);
     } else if (adminCheck.rows[0].role !== 'super_admin' || adminCheck.rows[0].status !== 'ACTIVE') {

@@ -3,7 +3,7 @@ const router = express.Router();
 const { query } = require('../db');
 const { authenticateToken, requireRole } = require('../middleware/auth');
 
-const PRIMARY_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'jamestimothyaja@gmail.com').trim().toLowerCase();
+const PRIMARY_SUPER_ADMIN_EMAIL = (process.env.INITIAL_SUPER_ADMIN_EMAIL || 'cremojo.ind@gmail.com').trim().toLowerCase();
 
 // All routes require authentication
 router.use(authenticateToken);
@@ -61,19 +61,29 @@ router.post('/', requireRole('super_admin'), async (req, res) => {
   }
 });
 
-// PATCH /api/admin/users/:id - Update role or status (super_admin only)
+// PATCH /api/admin/users/:id - Update name, email, role or status (super_admin only)
 router.patch('/:id', requireRole('super_admin'), async (req, res) => {
   const { id } = req.params;
-  const { role, status, name } = req.body;
+  const { role, status, name, email } = req.body;
 
   try {
-    // Protect primary super admin and prevent deactivating/demoting the last super_admin
-    if (status === 'INACTIVE' || (role && role !== 'super_admin')) {
-      const targetUser = await query('SELECT email, role FROM admin_users WHERE id = $1', [id]);
-      if (targetUser.rows.length > 0 && targetUser.rows[0].email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL) {
+    const existingRes = await query('SELECT id, email, name, role, status FROM admin_users WHERE id = $1', [id]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Admin tidak ditemukan' });
+    }
+    const targetUser = existingRes.rows[0];
+    const isPrimary = targetUser.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL;
+
+    // Protect primary super admin role/status/email and prevent deactivating/demoting the last super_admin
+    if (isPrimary) {
+      if (status === 'INACTIVE' || (role && role !== 'super_admin')) {
         return res.status(400).json({ error: 'Tidak dapat menonaktifkan atau mengubah role Super Admin utama' });
       }
-      if (targetUser.rows.length > 0 && targetUser.rows[0].role === 'super_admin') {
+      if (email && email.trim().toLowerCase() !== PRIMARY_SUPER_ADMIN_EMAIL) {
+        return res.status(400).json({ error: 'Tidak dapat mengubah email Super Admin utama' });
+      }
+    } else if (status === 'INACTIVE' || (role && role !== 'super_admin')) {
+      if (targetUser.role === 'super_admin') {
         const superCount = await query("SELECT count(*) as count FROM admin_users WHERE role = 'super_admin' AND status = 'ACTIVE'");
         if (parseInt(superCount.rows[0].count) <= 1) {
           return res.status(400).json({ error: 'Tidak dapat menonaktifkan atau mengubah role satu-satunya Super Admin aktif' });
@@ -84,6 +94,24 @@ router.patch('/:id', requireRole('super_admin'), async (req, res) => {
     const updates = [];
     const values = [];
     let idx = 1;
+
+    if (email !== undefined) {
+      const normalizedEmail = String(email).trim().toLowerCase();
+      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return res.status(400).json({ error: 'Format email tidak valid' });
+      }
+      if (normalizedEmail !== targetUser.email.toLowerCase()) {
+        const dupCheck = await query(
+          'SELECT id FROM admin_users WHERE LOWER(email) = LOWER($1) AND id <> $2',
+          [normalizedEmail, id]
+        );
+        if (dupCheck.rows.length > 0) {
+          return res.status(409).json({ error: 'Email tersebut sudah digunakan oleh admin lain' });
+        }
+        updates.push(`email = $${idx++}`);
+        values.push(normalizedEmail);
+      }
+    }
 
     if (role) {
       const validRoles = ['super_admin', 'admin', 'operator'];
@@ -98,9 +126,11 @@ router.patch('/:id', requireRole('super_admin'), async (req, res) => {
       values.push(status);
     }
 
-    if (name) {
+    if (name !== undefined) {
+      const trimmedName = String(name).trim();
+      if (!trimmedName) return res.status(400).json({ error: 'Nama tidak boleh kosong' });
       updates.push(`name = $${idx++}`);
-      values.push(name.trim());
+      values.push(trimmedName);
     }
 
     if (updates.length === 0) {
@@ -111,13 +141,9 @@ router.patch('/:id', requireRole('super_admin'), async (req, res) => {
     values.push(id);
 
     const result = await query(
-      `UPDATE admin_users SET ${updates.join(', ')} WHERE id = $${idx} RETURNING id, email, name, role, status, updated_at`,
+      `UPDATE admin_users SET ${updates.join(', ')} WHERE id = $${idx} RETURNING id, email, name, role, avatar_url, status, updated_at`,
       values
     );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Admin tidak ditemukan' });
-    }
 
     res.json({ message: 'Data admin berhasil diperbarui', admin: result.rows[0] });
   } catch (err) {

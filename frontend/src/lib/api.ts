@@ -39,7 +39,7 @@ export const adminUsersApi = {
   getAll: () => api.get('/admin/users'),
   create: (data: { email: string; name: string; role: 'super_admin' | 'admin' | 'operator' }) =>
     api.post('/admin/users', data),
-  update: (id: number, data: { role?: string; status?: string; name?: string }) =>
+  update: (id: number, data: { email?: string; role?: string; status?: string; name?: string }) =>
     api.patch(`/admin/users/${id}`, data),
   delete: (id: number) => api.delete(`/admin/users/${id}`),
 };

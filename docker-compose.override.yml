@@ -53,7 +53,7 @@ services:
       ANTISPOOF_MODEL_PATH: /app/models/minifasnet_v2.onnx
       # Google OAuth & Admin
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-961412708536-r7d1390rqd66hrnkgq9dctb58ur5rnh0.apps.googleusercontent.com}
-      INITIAL_SUPER_ADMIN_EMAIL: ${INITIAL_SUPER_ADMIN_EMAIL:-jamestimothyaja@gmail.com}
+      INITIAL_SUPER_ADMIN_EMAIL: ${INITIAL_SUPER_ADMIN_EMAIL:-cremojo.ind@gmail.com}
       # JWT Auth
       JWT_SECRET: ${JWT_SECRET:-change-this-secret-in-production}
       JWT_EXPIRES_IN: 12h

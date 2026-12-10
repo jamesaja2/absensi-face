@@ -282,9 +282,8 @@ export default function KioskPage() {
         {/* Right: Connection Status */}
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <span
-            className={`w-2 h-2 rounded-full ${
-              socketConnected ? 'bg-emerald-500' : 'bg-red-500'
-            }`}
+            className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-emerald-500' : 'bg-red-500'
+              }`}
           />
           <span>{socketConnected ? 'Online' : 'Offline'}</span>
         </div>

@@ -136,6 +136,9 @@ router.put('/:id', authenticateToken, upload.single('photo'), async (req, res) =
 
     res.json(updateRes.rows[0]);
   } catch (err) {
+    if (err.message.includes('unique constraint') || err.code === '23505') {
+      return res.status(409).json({ error: 'Nomor Induk sudah digunakan oleh karyawan lain' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
